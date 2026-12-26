@@ -65,6 +65,7 @@ pnpm format       # 自動整形
 - `public/_routes.json` で Functions の対象を `/`、`/lt`、`/plain` に限定する。対象パスには `_redirects` が効かない。
 - ダッシュボードの Settings > Runtime は Fail open にする（Functions の日次上限を超えてもサイトを表示するため）。
 - `dev:cli` の `--compatibility-date` は、ダッシュボードの設定に合わせる。
+- `dev:cli` は `OTEL_EXPORTER_OTLP_ENDPOINT` を外して起動する。`OTEL_EXPORTER_OTLP_PROTOCOL=grpc` と併用していると workerd が起動に失敗するため。
 
 ## メモ
 

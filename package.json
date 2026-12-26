@@ -9,7 +9,7 @@
 	"packageManager": "pnpm@11.7.0",
 	"scripts": {
 		"dev": "vite",
-		"dev:cli": "pnpm build && wrangler pages dev dist --compatibility-date=2026-12-17",
+		"dev:cli": "pnpm build && env -u OTEL_EXPORTER_OTLP_ENDPOINT wrangler pages dev dist --compatibility-date=2026-12-17",
 		"gen:og": "node scripts/gen-og.mjs",
 		"build": "pnpm check && vite build",
 		"preview": "vite preview",
