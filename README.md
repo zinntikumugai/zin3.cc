@@ -21,7 +21,8 @@
 
 ```bash
 pnpm install      # 依存インストール
-pnpm dev          # 開発サーバ
+pnpm dev          # 開発サーバ（Functions は動かない）
+pnpm dev:cli      # ビルドして Pages Functions 込みで起動（http://localhost:8788）
 pnpm build        # 本番ビルド（tsc 型チェック + vite build → dist/）
 pnpm preview      # ビルド成果物のプレビュー
 pnpm check        # 型チェック
@@ -38,12 +39,22 @@ pnpm format       # 自動整形
 - `/create/unipostor` — UniPostor（アプリ紹介）
 - `/create/poe_plus_plus_plus_plus_plus` — PoE+++++（ネタTシャツ）
 
+### curl 向け表示
+
+- `curl -L zin3.cc` — ロゴアニメーションとプロフィール
+- `curl -L zin3.cc/lt` — LT実績の一覧
+- `curl -L zin3.cc/plain` — 装飾なしのプロフィール（パイプ用。ブラウザにもテキストを返す）
+
+`/` と `/lt` は User-Agent が `curl/` で始まる場合だけテキストを返す。表示内容は `src/data/` から生成する。
+
 ## ディレクトリ
 
 - `src/theme/` — MUI テーマ・カラーモード（`ColorModeProvider`）
 - `src/data/` — リンク・LT実績のデータ
 - `src/components/` — `Layout`（ヘッダ/ナビ/フッタ）・`LinkCard`
 - `src/pages/` — 各画面
+- `src/cli/` — curl 向けの判定・描画・アニメーション
+- `functions/` — Cloudflare Pages Functions の入口（`.ts` はすべてルートになるため、テストは `src/cli/` に置く）
 - `public/` — 静的アセット（favicon・アイコン・`.well-known/*`・`_redirects` 等）
 
 ## デプロイ（Cloudflare Pages）
@@ -51,6 +62,10 @@ pnpm format       # 自動整形
 - Build command: `pnpm run build`
 - Output directory: `dist`
 - `public/_redirects`（`/* /index.html 200`）で SPA フォールバック。
+- `public/_routes.json` で Functions の対象を `/`、`/lt`、`/plain` に限定する。対象パスには `_redirects` が効かない。
+- ダッシュボードの Settings > Runtime は Fail open にする（Functions の日次上限を超えてもサイトを表示するため）。
+- `dev:cli` の `--compatibility-date` は、ダッシュボードの設定に合わせる。
+- `dev:cli` は `OTEL_EXPORTER_OTLP_ENDPOINT` を外して起動する。`OTEL_EXPORTER_OTLP_PROTOCOL=grpc` と併用していると workerd が起動に失敗するため。
 
 ## メモ
 

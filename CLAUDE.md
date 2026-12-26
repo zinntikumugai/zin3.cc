@@ -20,7 +20,8 @@ This is a personal portfolio website for zin3 (じんさん) built with **React 
 
 ```bash
 pnpm install
-pnpm dev            # dev server
+pnpm dev            # dev server (does not run Pages Functions)
+pnpm dev:cli        # build + wrangler pages dev (runs Pages Functions)
 pnpm build          # tsc --noEmit + vite build -> dist/
 pnpm preview        # preview production build
 pnpm check          # type check
@@ -38,11 +39,14 @@ pnpm format         # auto-format
 - `src/data/` — `sections.ts` (home links), `talks.ts` (LT history)
 - `src/components/` — `Layout` (header/nav/footer), `LinkCard`
 - `src/pages/` — `Home`, `Lt`, `UniPostor`, `Poe`
+- `src/cli/` — terminal output for curl (UA detection, ANSI rendering, animation); Web-standard APIs only, tested in the `cli` Vitest project (node)
+- `functions/` — Cloudflare Pages Functions entry points; every `.ts` here becomes a route, so keep tests in `src/cli/`
 - `public/` — static assets (favicon, icons, `.well-known/*`, `_redirects`)
 
 ### Routing
 
 - `/` Home, `/lt` LT実績, `/create/unipostor` UniPostor, `/create/poe_plus_plus_plus_plus_plus` PoE+++++
+- `/`, `/lt`, `/plain` go through Pages Functions (`public/_routes.json`): curl gets text on `/` and `/lt`, `/plain` is always text
 
 ### Styling / Theme
 
@@ -52,7 +56,7 @@ pnpm format         # auto-format
 
 ### Deployment
 
-Cloudflare Pages: build `pnpm run build`, output `dist`, SPA fallback via `public/_redirects`.
+Cloudflare Pages: build `pnpm run build`, output `dist`, SPA fallback via `public/_redirects` (not applied to paths handled by Pages Functions; `src/cli/handler.ts` serves `index.html` for those).
 
 ## Project-Specific Notes
 

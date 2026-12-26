@@ -9,9 +9,28 @@ export default defineConfig({
 		outDir: 'dist'
 	},
 	test: {
-		environment: 'jsdom',
 		globals: true,
-		setupFiles: ['./src/test/setup.ts'],
-		css: true
+		projects: [
+			{
+				extends: true,
+				test: {
+					name: 'web',
+					include: ['src/**/*.test.{ts,tsx}'],
+					exclude: ['src/cli/**'],
+					environment: 'jsdom',
+					setupFiles: ['./src/test/setup.ts'],
+					css: true
+				}
+			},
+			{
+				// Pages Functions で動くコード。DOM の無い環境でテストする。
+				extends: true,
+				test: {
+					name: 'cli',
+					include: ['src/cli/**/*.test.ts'],
+					environment: 'node'
+				}
+			}
+		]
 	}
 });
