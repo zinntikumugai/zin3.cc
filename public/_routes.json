@@ -1,5 +1,5 @@
 {
 	"version": 1,
-	"include": ["/", "/lt", "/plain"],
+	"include": ["/", "/lt", "/plain", "/qr"],
 	"exclude": []
 }

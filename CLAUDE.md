@@ -46,7 +46,7 @@ pnpm format         # auto-format
 ### Routing
 
 - `/` Home, `/lt` LT実績, `/create/unipostor` UniPostor, `/create/poe_plus_plus_plus_plus_plus` PoE+++++
-- `/`, `/lt`, `/plain` go through Pages Functions (`public/_routes.json`): curl gets text on `/` and `/lt`, `/plain` is always text
+- `/`, `/lt`, `/plain`, `/qr` go through Pages Functions (`public/_routes.json`): curl gets text on `/`, `/lt` and `/qr` (same QR as `public/qr.png`), `/plain` is always text
 
 ### Styling / Theme
 
