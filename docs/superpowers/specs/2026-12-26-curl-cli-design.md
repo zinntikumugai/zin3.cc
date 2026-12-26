@@ -89,24 +89,24 @@ User-Agent、IP アドレス、クエリなど、リクエスト由来の値は�
       └ その他 → 静的配信（Functions を呼ばない）
 ```
 
-| ファイル                                  | 責務                                                       |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| `functions/index.ts`, `lt.ts`, `plain.ts` | パスごとの描画と SPA へのフォールバックを `handler` に渡す |
-| `functions/tsconfig.json`                 | Functions 用の型検査設定                                   |
-| `pnpm-workspace.yaml`                     | 依存パッケージのビルドスクリプトの許可                     |
-| `public/_routes.json`                     | Functions の対象を3パスに限定する                          |
-| `src/cli/handler.ts`                      | メソッドと UA の判定、ヘッダー、例外時のフォールバック     |
-| `src/cli/text.ts`                         | 表示幅の計算、桁揃え、ANSI 装飾                            |
-| `src/cli/profile.ts`                      | プロフィールの描画（色の有無を引数で受ける）               |
-| `src/cli/talks.ts`                        | LT実績の描画                                               |
-| `src/cli/animation.ts`                    | フレーム生成と、フレーム列の `ReadableStream` 化           |
+| ファイル                                  | 責務                                                   |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `functions/index.ts`, `lt.ts`, `plain.ts` | パスごとの描画と `env.ASSETS` を `handler` に渡す      |
+| `functions/tsconfig.json`                 | Functions 用の型検査設定                               |
+| `pnpm-workspace.yaml`                     | 依存パッケージのビルドスクリプトの許可                 |
+| `public/_routes.json`                     | Functions の対象を3パスに限定する                      |
+| `src/cli/handler.ts`                      | メソッドと UA の判定、ヘッダー、例外時のフォールバック |
+| `src/cli/text.ts`                         | 表示幅の計算、桁揃え、ANSI 装飾                        |
+| `src/cli/profile.ts`                      | プロフィールの描画（色の有無を引数で受ける）           |
+| `src/cli/talks.ts`                        | LT実績の描画                                           |
+| `src/cli/animation.ts`                    | フレーム生成と、フレーム列の `ReadableStream` 化       |
 
-`src/cli/` は Web 標準 API だけに依存し、React と Cloudflare 固有の API を参照しない。
+`src/cli/` は Web 標準 API だけに依存し、React と Cloudflare の型パッケージを参照しない。`env.ASSETS` は、`fetch` だけを持つ最小の型として `handler.ts` が受け取る。
 
 ### SPA へのフォールバック
 
 `_redirects` は Pages Functions が処理するリクエストには適用されない。`/lt` を `next()` に任せると、SPA が返る保証がない。
-そのため `/` と `/lt` では、元のリクエストの URL を `/` に置き換えて `env.ASSETS.fetch()` に渡し、`index.html` を返す。URL はブラウザ側で変わらないので、react-router が `/lt` を描画する。
+そのため3パス共通で、`handler.ts` が元のリクエストの URL を `/` に置き換えて `env.ASSETS.fetch()` に渡し、`index.html` を返す。URL はブラウザ側で変わらないので、react-router が `/lt` を描画する。
 SPA の応答には `Vary: User-Agent, Accept` を追加する。
 
 ## 異常時の動作
@@ -130,12 +130,13 @@ SPA の応答には `Vary: User-Agent, Accept` を追加する。
 
 1. Settings > Runtime を Fail open にする。
 2. ゾーンの Cache Rules に、HTML を一律にキャッシュする規則がないことを確認する。
+3. Functions の compatibility date を確認し、`dev:cli` に指定する値として実装者に伝える。
 
 ## 開発環境
 
 - `wrangler` を devDependencies に追加し、`pnpm dev:cli` で `pnpm build && wrangler pages dev dist` を実行する。`vite dev` では Functions は動かない。
 - `pnpm check` と `pnpm build` の型検査に `functions/` を含める（`tsc --noEmit -p functions`）。型は、使用する `request` と `env.ASSETS.fetch` だけを `src/cli/handler.ts` に最小限で定義する。DOM の型と衝突するため `@cloudflare/workers-types` は使わない。
-- `wrangler` の依存にはインストール時スクリプトを持つものがあり、pnpm 11 は未承認のものがあると install を失敗させる。`pnpm-workspace.yaml` の `allowBuilds` で、実際に必要なパッケージだけを許可する。
+- `wrangler` の依存にはインストール時スクリプトを持つものがあり、pnpm 11 は未承認のものがあると install を失敗させる。`pnpm-workspace.yaml` の `allowBuilds` で、実際に必要なパッケージだけを許可し、不要なものは `false` と明記する。
 - `wrangler.toml` は置かず、本番の設定はダッシュボードを正とする。`dev:cli` には、本番と同じ日付を `--compatibility-date` で指定する。
 - README と CLAUDE.md に、コマンド、構成、デプロイ設定を追記する。
 
