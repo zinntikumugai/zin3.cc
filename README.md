@@ -43,9 +43,10 @@ pnpm format       # 自動整形
 
 - `curl -L zin3.cc` — ロゴアニメーションとプロフィール
 - `curl -L zin3.cc/lt` — LT実績の一覧
+- `curl -L zin3.cc/qr` — サイトURLの QR コード（`public/qr.png` と同じもの。差し替え時は `src/cli/qr.ts` も更新する）
 - `curl -L zin3.cc/plain` — 装飾なしのプロフィール（パイプ用。ブラウザにもテキストを返す）
 
-`/` と `/lt` は User-Agent が `curl/` で始まる場合だけテキストを返す。表示内容は `src/data/` から生成する。
+`/`、`/lt`、`/qr` は User-Agent が `curl/` で始まる場合だけテキストを返す。表示内容は `src/data/` から生成する。
 
 ## ディレクトリ
 
@@ -62,7 +63,7 @@ pnpm format       # 自動整形
 - Build command: `pnpm run build`
 - Output directory: `dist`
 - `public/_redirects`（`/* /index.html 200`）で SPA フォールバック。
-- `public/_routes.json` で Functions の対象を `/`、`/lt`、`/plain` に限定する。対象パスには `_redirects` が効かない。
+- `public/_routes.json` で Functions の対象を `/`、`/lt`、`/plain`、`/qr` に限定する。対象パスには `_redirects` が効かない。
 - ダッシュボードの Settings > Runtime は Fail open にする（Functions の日次上限を超えてもサイトを表示するため）。
 - `dev:cli` の `--compatibility-date` は、ダッシュボードの設定に合わせる。
 - `dev:cli` は `OTEL_EXPORTER_OTLP_ENDPOINT` を外して起動する。`OTEL_EXPORTER_OTLP_PROTOCOL=grpc` と併用していると workerd が起動に失敗するため。

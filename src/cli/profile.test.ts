@@ -15,13 +15,15 @@ describe('renderProfile', () => {
 	});
 
 	it('選んだリンクの handle と最新の LT を表示する', () => {
-		const text = renderProfile({ color: false });
+		// 実データのタイトルは省略されうるため、短いタイトルに固定する。
+		const latest = { ...talks[0], title: '最新のLT' };
+		const text = renderProfile({ color: false, talks: [latest, ...talks.slice(1)] });
 		const items = sections.flatMap((s) => s.items);
 		for (const name of ['X', 'Bluesky', 'Blog', 'GitHub', 'keyoxide']) {
 			const { handle } = items.find((i) => i.name === name)!;
 			expect(linesOf(text).some((l) => l.includes(name) && l.includes(handle))).toBe(true);
 		}
-		expect(text).toContain(`${talks[0].title} (${talks[0].date})`);
+		expect(text).toContain(`${latest.title} (${latest.date})`);
 		expect(text).toContain('zin3@zin3.cc');
 		expect(text).toContain('https://zin3.cc');
 		expect(text).toContain('curl -L zin3.cc/lt');
