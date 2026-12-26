@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { onRequest as index } from '../../functions/index';
 import { onRequest as lt } from '../../functions/lt';
 import { onRequest as plain } from '../../functions/plain';
+import { onRequest as qr } from '../../functions/qr';
 import { renderProfile } from './profile';
+import { renderQr } from './qr';
 import { renderTalks } from './talks';
 
 const context = (path: string, userAgent: string) => ({
@@ -28,13 +30,18 @@ describe('Pages Functions', () => {
 		expect(await res.text()).toBe(renderProfile({ color: false }));
 	});
 
+	it('/qr は curl に QR コード、ブラウザに SPA を返す', async () => {
+		expect(await (await qr(context('/qr', 'curl/8'))).text()).toBe(renderQr());
+		expect(await (await qr(context('/qr', 'Mozilla/5.0'))).text()).toBe('<html>');
+	});
+
 	it('/ と /lt はブラウザに SPA を返す', async () => {
 		expect(await (await index(context('/', 'Mozilla/5.0'))).text()).toBe('<html>');
 		expect(await (await lt(context('/lt', 'Mozilla/5.0'))).text()).toBe('<html>');
 	});
 
-	it('_routes.json は3パスだけを対象にする', () => {
+	it('_routes.json は4パスだけを対象にする', () => {
 		const routes = JSON.parse(readFileSync('public/_routes.json', 'utf8'));
-		expect(routes).toEqual({ version: 1, include: ['/', '/lt', '/plain'], exclude: [] });
+		expect(routes).toEqual({ version: 1, include: ['/', '/lt', '/plain', '/qr'], exclude: [] });
 	});
 });
