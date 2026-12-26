@@ -1,0 +1,4 @@
+# wrangler の依存。バイナリは optionalDependencies で入るため、スクリプトは不要。
+allowBuilds:
+  esbuild: false
+  workerd: false

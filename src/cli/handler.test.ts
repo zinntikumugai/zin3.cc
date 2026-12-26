@@ -5,9 +5,8 @@ const CURL = { 'User-Agent': 'curl/8.5.0', Accept: '*/*' };
 const BROWSER = { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html,*/*' };
 
 function setup(path: string, init: RequestInit) {
-	const fetch = vi.fn(
-		async (_request: Request) =>
-			new Response('<html>', { headers: { 'Content-Type': 'text/html', ETag: '"x"' } })
+	const fetch = vi.fn<(request: Request) => Promise<Response>>(
+		async () => new Response('<html>', { headers: { 'Content-Type': 'text/html', ETag: '"x"' } })
 	);
 	const request = new Request(`https://zin3.cc${path}`, init);
 	return { fetch, context: { request, env: { ASSETS: { fetch } } } };
