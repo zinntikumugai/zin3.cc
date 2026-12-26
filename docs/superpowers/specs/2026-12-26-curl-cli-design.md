@@ -11,6 +11,7 @@
 ### 対象外
 
 - `curl | sh` 形式のスクリプト配布
+- 末尾スラッシュ付きの `/lt/` と `/plain/`（従来どおり静的配信）
 - sixel 画像、対話操作、端末幅の自動判定
 - `-L` なしの HTTP 応答（ゾーンの HTTPS 転送設定は変更しない）
 - curl 以外のコマンドラインクライアントの自動判定（`/plain` は利用できる）
@@ -28,7 +29,7 @@
 - User-Agent が `curl/` で始まれば curl とみなす（大文字小文字は区別しない）。
 - curl でも `Accept` に `text/html` を含む場合は SPA を返す。
 - 判定は `/` と `/lt` に適用する。`/plain` は User-Agent と `Accept` を見ない。
-- 対象メソッドは GET と HEAD。HEAD は GET と同じヘッダーで本文なし。その他は静的アセット側へ渡す。
+- 対象メソッドは GET と HEAD。HEAD は GET と同じヘッダーで本文なし。その他は、`/plain` も含めて後述の SPA へのフォールバックに渡す。
 
 ### テキスト応答のヘッダー
 
@@ -60,7 +61,7 @@ User-Agent、IP アドレス、クエリなど、リクエスト由来の値は�
 ```
 
 - X、Bluesky、Blog、GitHub、keyoxide は `src/data/sections.ts` から名前で選び、`handle` を表示する。
-- LT は `src/data/talks.ts` の先頭（最新）を表示する。
+- LT は `src/data/talks.ts` の先頭（最新）を表示する。80桁を超える場合はタイトルの末尾を `…` で省略し、日付は残す。
 - 指定した項目がデータにない場合は例外とし、テストで検出する。
 - ロゴとラベルに色を付ける。`/plain` は同じ配置で、ESC を一切含めない。
 - 全角文字は2桁、半角カナと曖昧幅の文字は1桁として数える。曖昧幅を2桁で描く端末でのずれは許容する。
@@ -72,7 +73,7 @@ User-Agent、IP アドレス、クエリなど、リクエスト由来の値は�
 ### アニメーション
 
 - 100ミリ秒間隔で20フレーム送る。ロゴを左から順に表示し、最終フレームをプロフィールにする。
-- 全フレームの行数を揃え、カーソルを上へ戻して上書きする。各行で行末までを消去する。
+- 全フレームの行数を揃え、2フレーム目以降の先頭でカーソルを上へ戻して上書きする。各行で行末までを消去する。
 - 各フレームは改行で終える。curl の行バッファリングで途中のフレームが滞留するのを防ぐためである。
 - カーソルを隠さず、代替画面も使わない。中断されても端末の状態を戻す必要がない。
 - 色は行ごとにリセットする。
@@ -92,6 +93,7 @@ User-Agent、IP アドレス、クエリなど、リクエスト由来の値は�
 | ----------------------------------------- | ---------------------------------------------------------- |
 | `functions/index.ts`, `lt.ts`, `plain.ts` | パスごとの描画と SPA へのフォールバックを `handler` に渡す |
 | `functions/tsconfig.json`                 | Functions 用の型検査設定                                   |
+| `pnpm-workspace.yaml`                     | 依存パッケージのビルドスクリプトの許可                     |
 | `public/_routes.json`                     | Functions の対象を3パスに限定する                          |
 | `src/cli/handler.ts`                      | メソッドと UA の判定、ヘッダー、例外時のフォールバック     |
 | `src/cli/text.ts`                         | 表示幅の計算、桁揃え、ANSI 装飾                            |
@@ -132,18 +134,20 @@ SPA の応答には `Vary: User-Agent, Accept` を追加する。
 ## 開発環境
 
 - `wrangler` を devDependencies に追加し、`pnpm dev:cli` で `pnpm build && wrangler pages dev dist` を実行する。`vite dev` では Functions は動かない。
-- `pnpm check` と `pnpm build` の型検査に `functions/` を含める。
+- `pnpm check` と `pnpm build` の型検査に `functions/` を含める（`tsc --noEmit -p functions`）。型は、使用する `request` と `env.ASSETS.fetch` だけを `src/cli/handler.ts` に最小限で定義する。DOM の型と衝突するため `@cloudflare/workers-types` は使わない。
+- `wrangler` の依存にはインストール時スクリプトを持つものがあり、pnpm 11 は未承認のものがあると install を失敗させる。`pnpm-workspace.yaml` の `allowBuilds` で、実際に必要なパッケージだけを許可する。
+- `wrangler.toml` は置かず、本番の設定はダッシュボードを正とする。`dev:cli` には、本番と同じ日付を `--compatibility-date` で指定する。
 - README と CLAUDE.md に、コマンド、構成、デプロイ設定を追記する。
 
 ## テスト
 
-TDD で進め、失敗するテストを先にコミットする。Vitest で次を確認する。
+TDD で進め、失敗するテストを先にコミットする。テストは `src/cli/` に置く（`functions/` 内の `.ts` はルートとして扱われるため）。Vitest の projects で `src/cli/` を node 環境、既存テストを jsdom 環境に分け、`src/test/setup.ts` は jsdom 側だけで読み込む。次を確認する。
 
 - UA、`Accept`、メソッドによる分岐と、応答ヘッダー
 - 全角、半角カナ、ANSI 装飾を含む文字列の表示幅
 - プロフィールが80桁、20行以内であること。`/plain` に ESC が含まれないこと
 - LT実績に全件のタイトルと URL が含まれること
-- 全フレームの行数が等しく改行で終わること。最終フレームがプロフィールと一致すること
+- 全フレームの行数が等しく改行で終わること。最終フレームからカーソル移動と行末消去の制御列を除くと、色付きプロフィールと一致すること
 - 偽タイマーを使った送信間隔と、切断時の停止
 - 描画の例外時にフォールバックが返ること
 - `/lt` のフォールバックが `/` のアセットを要求すること
@@ -153,6 +157,6 @@ TDD で進め、失敗するテストを先にコミットする。Vitest で次
 
 ## 完了条件
 
-- `pnpm test:run`、`pnpm lint`、`pnpm build` が成功する。
+- `pnpm install --frozen-lockfile`、`pnpm test:run`、`pnpm lint`、`pnpm build` が成功する。
 - プレビュー環境の確認項目をすべて満たす。
 - 既存ページの表示とルーティングが変わらない。
